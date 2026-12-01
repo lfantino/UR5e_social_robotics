@@ -18,12 +18,33 @@ steps:
     duration: 4.0
     sleep_after: 1.0
 
-  - name: touch
-    target_xyz: [-100, -350, 300]
+  - name: wave_left_1
+    target_xyz: [-150, -400, 450]
     target_rpy: [90.0, 0.0, 0.0]
     seed_from_joint_states: true
-    duration: 3.0
-    sleep_after: 1.0
+    duration: 1.5
+    sleep_after: 0.0
+
+  - name: wave_right_1
+    target_xyz: [50, -400, 450]
+    target_rpy: [90.0, 0.0, 0.0]
+    seed_from_joint_states: true
+    duration: 1.5
+    sleep_after: 0.0
+
+  - name: wave_left_2
+    target_xyz: [-150, -400, 450]
+    target_rpy: [90.0, 0.0, 0.0]
+    seed_from_joint_states: true
+    duration: 1.5
+    sleep_after: 0.0
+
+  - name: wave_right_2
+    target_xyz: [50, -400, 450]
+    target_rpy: [90.0, 0.0, 0.0]
+    seed_from_joint_states: true
+    duration: 1.5
+    sleep_after: 0.5
 
   - name: home_end
     target_xyz: [0, -400, 500]

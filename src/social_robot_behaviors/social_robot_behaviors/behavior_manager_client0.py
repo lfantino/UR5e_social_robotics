@@ -15,7 +15,7 @@ class BehaviorManagerClient:
             "home": "home.yaml",
             "hand_shake": "handshake.yaml",
             "give5": "give5.yaml",
-            "hand_shake_copy": "handshake_copy.yaml"
+            "swing": "swing.yaml"
         }
 
     def get_motion_file(self, command: str) -> Optional[str]:
