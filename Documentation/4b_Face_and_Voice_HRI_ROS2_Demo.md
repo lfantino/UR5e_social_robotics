@@ -373,21 +373,23 @@ interaction cannot be tested there without configuring those devices.
 
 2. Put the authorised person's photo in `Documentation/Files/Camera&Microphone/`.
    Prepare a gesture YAML in the format of
-   `src/ur5e_gesture_control/motions/handshake_moveit.yaml`. The path supplied
-   below is an example; it can be any existing absolute YAML path on the teacher
-   PC. Review it before running. The example uses the `table` frame.
+   `src/ur5e_gesture_control/motions/handshake_moveit.yaml`. The main launch
+   selects by name from the installed package's `motions` directory. Rebuild
+   and source the workspace after adding or editing a YAML so the installed
+   copy is current. Review it before running; the example uses the `table` frame.
 
-3. Start the complete launch in a terminal (adjust the user and microphone):
+3. Start the complete launch in a terminal using a local USB webcam and the
+   default microphone and speakers accessible to the ROS environment:
 
    ```bash
    ros2 launch social_robot_hri face_voice_gesture_hri.launch.py \
-     authorised_user:=Manel.png \
-     gesture_file:="$HOME/UR5e_social_robotics/src/ur5e_gesture_control/motions/handshake_moveit.yaml" \
+     enable_hri:=true authorised_user:=Manel.png \
+     gesture_file:=handshake_moveit.yaml \
      use_fake_hardware:=true execute:=false \
-     activation_word:=robot microphone_index:=-1
+     activation_word:=robot
    ```
 
-   The launch starts Orbbec, the UR driver, MoveIt/RViz, the HRI nodes and the
+   The launch starts the UR driver, MoveIt/RViz, the HRI nodes and the
    gesture manager. Wait for the driver and MoveIt to become ready, then verify
    the face and say **robot my gesture**. With `execute:=false` it previews
    planning without moving the simulated robot. Check the terminal for the
@@ -400,34 +402,58 @@ interaction cannot be tested there without configuring those devices.
    process status. `moveJ` is not collision checked. The default table transform
    is not a collision object; consult the gesture-control README for scenes.
 
-The default camera topic is `/camera/color/image_raw`. If the camera driver is
-already running, set `start_camera:=false`; alternatively set
-`start_camera:=false image_topic:='' camera_index:=0` for a local OpenCV camera.
-Use `speaker_device`, `speech_voice`, and `microphone_index` for the local audio
-configuration. Set `publish_table_tf:=false` if another node publishes that TF.
+The launch defaults to `enable_hri:=false` and `launch_rviz:=true`. With HRI
+disabled, send the request directly as shown below. Set `launch_rviz:=false`
+when RViz is not needed. With HRI enabled, provide `authorised_user`.
+
+The HRI device defaults are `start_orbbec:=false`, `image_topic:=''`,
+`camera_index:=0`, `microphone_index:=-1`, and `speaker_device:=default`.
+An empty image topic makes OpenCV open camera index 0; `-1` selects the
+default microphone and `default` the default ALSA output. These refer to
+devices visible to the ROS environment, not necessarily to the browser or host
+PC. Use `camera_index`, `microphone_index`, `speaker_device` and `speech_voice`
+to adjust them. Set `publish_table_tf:=false` if another node publishes that TF.
+
+For the Orbbec camera and Jabra speakerphone, use for example:
+
+```bash
+ros2 launch social_robot_hri face_voice_gesture_hri.launch.py \
+  enable_hri:=true authorised_user:=Manel.png \
+  gesture_file:=handshake_moveit.yaml \
+  use_fake_hardware:=true execute:=false \
+  start_orbbec:=true image_topic:=/camera/color/image_raw \
+  microphone_index:=6 speaker_device:=plughw:CARD=USB,DEV=0
+```
+
+The Jabra index and ALSA device are examples: check the microphone list and
+`aplay -l` in the ROS environment as described earlier in this guide. If the
+Orbbec driver is already running, use `start_orbbec:=false` with the same image
+topic. `start_orbbec` only controls that driver; it does not disable a webcam.
 Change `gesture_file` and `authorised_user` for the next turn after stopping the
-launch. The face is verified only once per launch.
+launch. `gesture_file:=my_gesture` and `gesture_file:=my_gesture.yaml` both
+select the installed `my_gesture.yaml`. The spoken command remains `robot my
+gesture` regardless of the filename. The face is verified once per launch.
 
 Only `my gesture` is supported by this gesture manager. `robot stop` does not
 cancel a trajectory or close the launch. Ctrl+C ends the launch and requests the
 gesture process to stop, but is not a guaranteed immediate robot stop; use the
 physical robot safety controls for that. Cancellation and remote student
-clients are future work. This new integration has not yet been validated in
-The Construct or on the real robot.
+clients are future work. The separate gesture manager was tested with fake
+hardware in The Construct; the combined launch and HRI still need validation.
 
 ### Test gesture control without camera or microphone
 
-To test in The Construct without local audio or camera access, first build and
-source the workspace, then start the fake UR driver and MoveIt/RViz in separate
-terminals as described in the existing fake-hardware section above. Do not start
-the Sequence Server or the full face/voice gesture launch for this test.
+To test in The Construct without local audio or camera access, build and source
+the workspace. Start the fake UR driver and MoveIt/RViz separately as described
+in the existing fake-hardware section above, and wait until they are ready.
+Do not start the Sequence Server or the complete HRI launch at the same time.
 
 In another sourced terminal, start the local gesture manager and the `table`
 transform together:
 
 ```bash
 ros2 launch social_robot_behaviors gesture_behavior.launch.py \
-  gesture_file:="$HOME/UR5e_social_robotics/src/ur5e_gesture_control/motions/handshake_moveit.yaml" \
+  gesture_file:=handshake_moveit.yaml \
   execute:=false
 ```
 
@@ -443,4 +469,15 @@ plans without moving the fake robot. After checking the preview, restart the
 gesture launch with `execute:=true` to execute on fake hardware. Set
 `publish_table_tf:=false` if another node already publishes `base_link` to
 `table`; the transform does not add a collision object. `moveJ` is not collision
-checked. This integration still needs validation in The Construct.
+checked. The gesture launch resolves the filename in the installed
+`ur5e_gesture_control/motions` directory; rebuild and source after editing the
+source YAML. An absolute YAML path is also accepted for existing workflows.
+
+### How the launch files fit together
+
+`face_voice_gesture_hri.launch.py` is the main launch for the new demo. It
+includes `gesture_behavior.launch.py`, which can also be used alone when the
+driver and MoveIt are already running. The existing `social_behavior.launch.py`
+starts the Sequence Server's Behavior Manager client and remains necessary for
+the original demo. Keep it until the new variant is validated and the classroom
+workflow is reviewed: the two execution paths use different YAML formats.
