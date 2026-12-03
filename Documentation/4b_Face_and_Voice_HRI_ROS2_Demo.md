@@ -92,7 +92,7 @@ Face and voice recognition are interaction tools. They are not robot safety syst
 
 The ROS 2 workspace and Orbbec driver are assumed to be installed. Rebuild the HRI and behavior packages as shown below so their Python executables use the virtual environment. Restart the Behavior Manager after building.
 
-The `.venv-humble` environment must already be prepared as explained in [UR5e ROS 2 setup](Files/References/UR5e_ROS2_Setup.md). All Teacher terminals must use the same `ROS_DOMAIN_ID`.
+For Docker, prepare the container and `.venv-humble` using the [Docker guide](Files/Docker/UB_Custom_Docker_container_ur5e.md). For native Ubuntu 22.04, see [UR5e ROS 2 setup](Files/References/UR5e_ROS2_Setup.md). All Teacher terminals must use the same `ROS_DOMAIN_ID`.
 
 Check these items:
 
@@ -120,25 +120,13 @@ docker compose up -d
 In Teacher container terminal, build the repository with the virtual environment's Python:
 
 ```bash
-.venv-humble/bin/python -m colcon build
+.venv-humble/bin/python /usr/bin/colcon build --base-paths src
 ```
 
 Both executable headers should point to `/root/UR5e_social_robotics/.venv-humble/bin/python`. Activating the virtual environment alone does not change the interpreter recorded in previously built executables.
 
-Open the `.bashrc` file and copy these lines at the end:
-```bash
-# ROS 2 Humble
-source /opt/ros/humble/setup.bash
-source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash
-
-# Project workspace
-source /root/UR5e_social_robotics/install/setup.bash
-
-# Python virtual environment for ROS HRI and YOLO
-source /root/UR5e_social_robotics/.venv-humble/bin/activate
-
-cd /root/UR5e_social_robotics
-```
+Prepare each new terminal as described in the Docker guide, including sourcing
+`install/setup.bash` after the build and activating the virtual environment.
 
 ### Start the Orbbec Gemini 2
 
@@ -192,11 +180,8 @@ ros2 launch social_robot_behaviors social_behavior.launch.py
 
 ### Check the microphone
 
-To properly install the `Jabra SPEAK 510 USB` microphone, open a new terminal and install:
-```bash
-apt update
-apt install -y alsa-utils
-```
+Connect the `Jabra SPEAK 510 USB`. The Docker guide explains the audio
+dependencies and how to provide `alsa-utils` if it is missing.
 To identify the `speaker_device`, type:
 ```bash
 aplay -l
