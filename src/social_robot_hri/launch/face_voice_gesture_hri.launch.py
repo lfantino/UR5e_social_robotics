@@ -55,9 +55,11 @@ def generate_launch_description():
         DeclareLaunchArgument('speaker_device', default_value='default'),
         DeclareLaunchArgument('speech_voice', default_value='en-us+f3'),
         DeclareLaunchArgument('publish_table_tf', default_value='true'),
-        include('ur_robot_driver', 'ur_control.launch.py', {
+        # Keep the driver's launch_rviz=false local to its include: otherwise
+        # it can overwrite the main launch's setting used by MoveIt.
+        GroupAction(scoped=True, actions=[include('ur_robot_driver', 'ur_control.launch.py', {
             'ur_type': 'ur5e', 'robot_ip': cfg('robot_ip'),
-            'use_fake_hardware': cfg('use_fake_hardware'), 'launch_rviz': 'false'}),
+            'use_fake_hardware': cfg('use_fake_hardware'), 'launch_rviz': 'false'})]),
         include('ur_moveit_config', 'ur_moveit.launch.py', {'ur_type': 'ur5e', 'launch_rviz': cfg('launch_rviz')}),
         OpaqueFunction(function=gesture_launch),
         GroupAction(condition=IfCondition(cfg('enable_hri')), actions=[
