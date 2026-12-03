@@ -414,3 +414,33 @@ gesture process to stop, but is not a guaranteed immediate robot stop; use the
 physical robot safety controls for that. Cancellation and remote student
 clients are future work. This new integration has not yet been validated in
 The Construct or on the real robot.
+
+### Test gesture control without camera or microphone
+
+To test in The Construct without local audio or camera access, first build and
+source the workspace, then start the fake UR driver and MoveIt/RViz in separate
+terminals as described in the existing fake-hardware section above. Do not start
+the Sequence Server or the full face/voice gesture launch for this test.
+
+In another sourced terminal, start the local gesture manager and the `table`
+transform together:
+
+```bash
+ros2 launch social_robot_behaviors gesture_behavior.launch.py \
+  gesture_file:="$HOME/UR5e_social_robotics/src/ur5e_gesture_control/motions/handshake_moveit.yaml" \
+  execute:=false
+```
+
+In another sourced terminal, send a request directly:
+
+```bash
+ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'my_gesture'}"
+```
+
+This bypasses face verification and voice recognition. Watch the gesture
+manager terminal for the gesture's exit status. With `execute:=false`, it
+plans without moving the fake robot. After checking the preview, restart the
+gesture launch with `execute:=true` to execute on fake hardware. Set
+`publish_table_tf:=false` if another node already publishes `base_link` to
+`table`; the transform does not add a collision object. `moveJ` is not collision
+checked. This integration still needs validation in The Construct.
